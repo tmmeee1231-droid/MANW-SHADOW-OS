@@ -317,6 +317,7 @@ private fun SettingsScreen(
         Text("إعدادات النظام", color = Crimson, fontSize = 21.sp, fontWeight = FontWeight.Black)
         SettingRow("SHADOW MODE", "مساحة العمل الإبداعية", shadowMode, onShadow)
         SettingRow("ROOT MODE", "واجهة أدوات متقدمة؛ لا تمنح Root فعليًا", rootMode, onRoot)
+        PermissionCenter()
         Surface(color = Panel, shape = RoundedCornerShape(14.dp)) {
             Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("إصدار التطبيق 0.2.0", color = Color.White, fontWeight = FontWeight.Bold)
