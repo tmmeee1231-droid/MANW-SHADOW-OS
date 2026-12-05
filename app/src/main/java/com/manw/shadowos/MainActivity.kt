@@ -47,7 +47,7 @@ class MainActivity : ComponentActivity() {
 }
 
 private enum class Page(val title: String) {
-    HOME("الرئيسية"), CORE("SHADOW CORE"), LAB("المختبر"), VAULT("الخزنة"), SETTINGS("الإعدادات")
+    HOME("الرئيسية"), CORE("SHADOW CORE"), LAB("المختبر"), CODE("CODE"), VAULT("الخزنة"), SETTINGS("الإعدادات")
 }
 
 @Composable
@@ -60,6 +60,8 @@ private fun ManwApp() {
     var assistantInput by rememberSaveable { mutableStateOf("") }
     var assistantReply by rememberSaveable { mutableStateOf("أنا SHADOW CORE. اكتب أمرًا أو اختر أداة من المختبر.") }
     var selectedFile by rememberSaveable { mutableStateOf("لم يتم اختيار ملف بعد") }
+    var codeDraft by rememberSaveable { mutableStateOf(prefs.getString("saved_code", "// اكتب كودك هنا").orEmpty()) }
+    var codeSaved by rememberSaveable { mutableStateOf(prefs.getString("saved_code", "")?.isNotBlank() == true) }
     val history = remember { mutableStateListOf<String>() }
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -76,13 +78,13 @@ private fun ManwApp() {
             containerColor = Void,
             bottomBar = {
                 NavigationBar(containerColor = Panel, contentColor = Color.White) {
-                    listOf(Page.HOME, Page.CORE, Page.LAB, Page.VAULT, Page.SETTINGS).forEach { item ->
+                    listOf(Page.HOME, Page.CORE, Page.LAB, Page.CODE, Page.VAULT, Page.SETTINGS).forEach { item ->
                         NavigationBarItem(
                             selected = pageName == item.name,
                             onClick = { pageName = item.name },
                             icon = { Text(when(item) {
                                 Page.HOME -> "⌂"; Page.CORE -> "◈"; Page.LAB -> "⌘"
-                                Page.VAULT -> "▣"; Page.SETTINGS -> "⚙"
+                                Page.CODE -> "</>"; Page.VAULT -> "▣"; Page.SETTINGS -> "⚙"
                             }, fontSize = 19.sp) },
                             label = { Text(item.title, fontSize = 9.sp, maxLines = 1) },
                             colors = NavigationBarItemDefaults.colors(
@@ -101,7 +103,7 @@ private fun ManwApp() {
                     Page.HOME -> HomeScreen(
                         onCore = { pageName = Page.CORE.name },
                         onLab = { pageName = Page.LAB.name },
-                        onVault = { pageName = Page.VAULT.name }
+                        onVault = { pageName = Page.VAULT.name }, onCode = { pageName = Page.CODE.name }
                     )
                     Page.CORE -> CoreScreen(
                         input = assistantInput,
@@ -120,7 +122,10 @@ private fun ManwApp() {
                         onOpenVault = { pageName = Page.VAULT.name }
                     )
                     Page.LAB -> LabScreen(onNetwork = { assistantReply = networkStatus(context); pageName = Page.CORE.name },
-                        onFiles = { pageName = Page.VAULT.name })
+                        onFiles = { pageName = Page.VAULT.name }, onCode = { pageName = Page.CODE.name })
+                    Page.CODE -> CodeScreen(code = codeDraft, onCode = { codeDraft = it; codeSaved = false }, saved = codeSaved,
+                        onSave = { prefs.edit().putString("saved_code", codeDraft).apply(); codeSaved = true },
+                        onCopy = { (context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("MANW code", codeDraft)) })
                     Page.VAULT -> VaultScreen(selectedFile = selectedFile, onPick = {
                         filePicker.launch(arrayOf("*/*"))
                     })
@@ -158,7 +163,7 @@ private fun Header() {
 }
 
 @Composable
-private fun HomeScreen(onCore: () -> Unit, onLab: () -> Unit, onVault: () -> Unit) {
+private fun HomeScreen(onCore: () -> Unit, onLab: () -> Unit, onVault: () -> Unit, onCode: () -> Unit) {
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 18.dp),
         contentPadding = PaddingValues(top = 20.dp, bottom = 22.dp),
@@ -181,7 +186,7 @@ private fun HomeScreen(onCore: () -> Unit, onLab: () -> Unit, onVault: () -> Uni
         item { Text("مساحات العمل", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
         item { FeatureCard("⌘", "NETWORK LAB", "تشخيص حالة اتصال الإنترنت والشبكة الحالية", onLab) }
         item { FeatureCard("▣", "FILE VAULT", "اختيار ملفاتك وفتحها بأمان عبر Android", onVault) }
-        item { FeatureCard("⌁", "CODE WORKSPACE", "مساحة قادمة لإدارة مقتطفات الأكواد والمشاريع", onLab) }
+        item { FeatureCard("</>", "CODE WORKSPACE", "اكتب الأكواد واحفظها على جهازك وانسخها بضغطة", onCode) }
         item {
             Surface(color = Color(0xFF25151B), shape = RoundedCornerShape(14.dp)) {
                 Text("تنبيه أمان: التطبيق لا يتجاوز قفل Android ولا يتحكم في أجهزة أخرى دون تصريح واضح.", color = Color(0xFFFFB4BC), fontSize = 11.sp, modifier = Modifier.padding(14.dp))
@@ -247,7 +252,7 @@ private fun CoreScreen(
 }
 
 @Composable
-private fun LabScreen(onNetwork: () -> Unit, onFiles: () -> Unit) {
+private fun LabScreen(onNetwork: () -> Unit, onFiles: () -> Unit, onCode: () -> Unit) {
     LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Text("SHADOW LAB", color = Crimson, fontSize = 21.sp, fontWeight = FontWeight.Black)
@@ -255,6 +260,7 @@ private fun LabScreen(onNetwork: () -> Unit, onFiles: () -> Unit) {
         }
         item { FeatureCard("⌁", "فحص الاتصال", "نوع اتصال الشبكة والإنترنت المتاح", onNetwork) }
         item { FeatureCard("▣", "مستكشف الملفات", "اختر ملفًا باستخدام منتقي Android الرسمي", onFiles) }
+        item { FeatureCard("</>", "CODE WORKSPACE", "محرر أكواد محلي مع حفظ ونسخ", onCode) }
         item {
             Surface(color = Panel, shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -263,6 +269,25 @@ private fun LabScreen(onNetwork: () -> Unit, onFiles: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CodeScreen(code: String, onCode: (String) -> Unit, saved: Boolean, onSave: () -> Unit, onCopy: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("CODE WORKSPACE", color = Crimson, fontSize = 21.sp, fontWeight = FontWeight.Black)
+        Text("محرر محلي — اكتب وعدّل واحفظ على هاتفك.", color = Muted, fontSize = 12.sp)
+        Surface(color = Panel, shape = RoundedCornerShape(15.dp), modifier = Modifier.weight(1f).fillMaxWidth()) {
+            BasicTextField(value = code, onValueChange = onCode, modifier = Modifier.fillMaxSize().padding(14.dp),
+                textStyle = androidx.compose.ui.text.TextStyle(color = Color(0xFFE7EAF0), fontSize = 13.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                decorationBox = { inner -> Box { if (code.isEmpty()) Text("// اكتب الكود هنا...", color = Muted); inner() } })
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(onClick = onSave, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Crimson)) { Text("حفظ على الجهاز") }
+            OutlinedButton(onClick = onCopy, modifier = Modifier.weight(1f)) { Text("نسخ الكود") }
+        }
+        Text(if (saved) "✓ آخر نسخة محفوظة محليًا" else "توجد تعديلات غير محفوظة", color = if (saved) Green else Muted, fontSize = 11.sp)
+        Text("المحرر لا يشغّل الأكواد تلقائيًا ولا ينفّذ أوامر نظام.", color = Muted, fontSize = 10.sp)
     }
 }
 
