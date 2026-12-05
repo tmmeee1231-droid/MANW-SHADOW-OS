@@ -1,19 +1,19 @@
 # 🦅 MANW 👻 — SHADOW OS
 
-Android-first personal AI assistant and tools workspace.
+Android-native personal assistant and tools workspace.
 
-## Initial direction
-- Native Android application (Kotlin + Jetpack Compose)
-- Black / crimson cyber interface
-- SHADOW CORE assistant shell
-- SHADOW MODE for creative and development workflows
-- ROOT MODE for authorized device-management workflows, always permission-gated
+## Current MVP
+- Dark crimson MANW dashboard with bottom navigation.
+- SHADOW CORE local command router in Arabic and English: help, time, date, network status, and file-picker guidance.
+- SHADOW LAB with device network diagnostics.
+- FILE VAULT using Android's Storage Access Framework picker; no broad storage permission.
+- Settings persisted locally with SharedPreferences.
+- GitHub Actions workflow for a debug APK build artifact.
 
-## Safety and permissions
-The app will only access device features after clear user consent. It will not bypass Android security, access devices without authorization, or promise unrestricted system privileges.
+## Build
+Open the Actions tab and run **Build MANW SHADOW OS APK**. The workflow prepares Gradle and builds the debug APK.
 
-## Project status
-Initial repository setup. The first commit establishes the Android project skeleton; features will be added incrementally and tested before release.
+## Important
+SHADOW CORE is currently a local command assistant, not a connected LLM. A production AI integration needs a secure backend proxy and a provider API key. Never commit API keys to this repository or embed private keys in the APK.
 
-## Branding
-**🦅 MANW 👻**
+ROOT MODE is an advanced UI preference only. It does not grant Android root privileges or bypass platform security. Device operations must use documented Android APIs and explicit user authorization.
